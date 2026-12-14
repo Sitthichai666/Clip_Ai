@@ -211,10 +211,9 @@ S.recap = (items) => sfx((t, d) => {
   });
   return o;
 }, d => items.map((_, i) => .4 + i * .35));
-S.cta = (next) => (t, d) => {
-  let o = pop(t, .1, 540, 420, C.card(-430, -110, 860, 220, `<text y="-20" text-anchor="middle" font-size="42" font-weight="600" fill="#5a6690">${next ? 'ตอนต่อไป' : 'จบซีรีส์แล้ว'}</text><text y="60" text-anchor="middle" font-size="${next && next.length > 16 ? 56 : 66}" font-weight="800" fill="${NAVY}">${esc(next || 'ขอบคุณที่ดูจนจบ!')}</text>`));
-  o += pop(t, .7, 540, 650, C.pill(0, 0, '💬 สงสัยตรงไหน คอมเมนต์ได้เลย', { size: 44, bg: '#ef4b4b', fg: '#fff' }));
-  o += pop(t, 1.1, 540, 770, C.pill(0, 0, '🔔 กดติดตาม ไม่พลาดตอนใหม่', { size: 44, bg: '#fff' }));
+S.cta = (next, ep) => (t, d) => {
+  let o = pop(t, .1, 540, 420, C.card(-430, -110, 860, 220, `<text y="-20" text-anchor="middle" font-size="42" font-weight="600" fill="#5a6690">${next ? 'บทเรียนตอนต่อไป' : 'จบบทที่ 8 พลังงานสีเขียว'}</text><text y="60" text-anchor="middle" font-size="${next && next.length > 16 ? 56 : 66}" font-weight="800" fill="${NAVY}">${esc(next || 'ทบทวนบทเรียน')}</text>`));
+  o += pop(t, .7, 540, 660, C.pill(0, 0, next ? `📖 ตอนที่ ${ep + 1}/5` : '📝 แบบฝึกหัดท้ายบทเรียนที่ 8', { size: 44, bg: '#fff' }));
   return o;
 };
 // steam/pressure -> turbine -> generator -> bulb, shared by biomass & geothermal
