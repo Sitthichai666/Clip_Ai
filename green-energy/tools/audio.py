@@ -1,5 +1,5 @@
 """Synthesise a light background music bed + UI sound effects for one video.
-usage: python3 tools/audio.py <events.json> <out.wav>
+usage: python3 tools/audio.py <events.json> <out.wav> [voice-dir]
 No samples or downloads: everything is generated from sine waves and noise."""
 import json, sys, wave
 import numpy as np
@@ -80,5 +80,17 @@ for e in ev["events"]:
 
 peak = np.max(np.abs(mix))
 mix = mix / peak * .7
+
+# --- narration on top; music is pulled down so the voice stays clear
+if len(sys.argv) > 3:
+    vdir = sys.argv[3] + '/' + sys.argv[1].split('/')[-1].replace('.events.json', '')
+    mix *= .32
+    for e in ev["events"]:
+        if e["type"] != "voice": continue
+        w = wave.open(f'{vdir}/{e["i"]:02d}.wav')
+        v = np.frombuffer(w.readframes(w.getnframes()), '<i2') / 32768.0
+        v = v / (np.max(np.abs(v)) + 1e-9) * .85
+        add(np.asarray(v), e["t"], 1.0)
+    mix = mix / max(1.0, np.max(np.abs(mix)) / .95)
 w = wave.open(sys.argv[2], "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
 w.writeframes((mix * 32767).astype("<i2").tobytes()); w.close()

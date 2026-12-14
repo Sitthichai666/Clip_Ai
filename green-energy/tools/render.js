@@ -1,15 +1,18 @@
-// node tools/render.js <video-index> <out-dir> [fps]
+// node tools/render.js <video-index> <out-dir> [fps] [voice-dir]  (voice-dir holds <slug>.timing.json from tts.py)
 // Renders every frame in headless Chromium, pipes JPEGs to ffmpeg, writes <slug>.silent.mp4 and <slug>.events.json
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs');
 (async () => {
-  const v = +process.argv[2], outDir = process.argv[3], fps = +(process.argv[4] || 30);
+  const v = +process.argv[2], outDir = process.argv[3], fps = +(process.argv[4] || 30), voDir = process.argv[5];
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   await p.goto('file://' + path.resolve(__dirname, '../index.html'));
   await p.evaluate(() => document.fonts.ready);
-  const info = await p.evaluate(v => { setup(v); return { slug: V.slug, ...events() }; }, v);
+  const slug = await p.evaluate(v => VIDEOS[v].slug, v);
+  const tf = voDir && path.join(voDir, slug + '.timing.json');
+  const timing = tf && fs.existsSync(tf) ? JSON.parse(fs.readFileSync(tf)) : null;
+  const info = await p.evaluate(([v, timing]) => { setup(v, timing); return { slug: V.slug, ...events() }; }, [v, timing]);
   fs.writeFileSync(path.join(outDir, info.slug + '.events.json'), JSON.stringify(info));
   const out = path.join(outDir, info.slug + '.silent.mp4');
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',

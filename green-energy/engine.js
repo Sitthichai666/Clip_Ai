@@ -4,6 +4,7 @@
 // keyword + small English subtitle, mascot in the lower right.
 
 const W = 1080, H = 1920;
+const VO_DELAY = .3; // narration starts this long after each scene cut
 const NAVY = '#1d2b4f', YEL = '#ffd23f';
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const P = (t, s, d) => clamp((t - s) / d);
@@ -268,12 +269,12 @@ function bgSVG(kind) {
   <rect width="1080" height="1920" fill="url(#bgg)"/><rect width="1080" height="1920" fill="url(#grid)"/></svg>`;
 }
 
-function capHTML(cap, en, lt, d, light) {
+function capHTML(cap, en, lt, d, light, vo) {
   if (!cap) return '';
   const chunks = cap.split('|');
   const lens = chunks.map(c => Math.max(1, c.replace(/\*/g, '').length));
   const tot = lens.reduce((a, b) => a + b, 0);
-  const t0 = .15, t1 = Math.max(t0 + .4, d * .72);
+  const t0 = vo ? VO_DELAY : .15, t1 = vo ? VO_DELAY + vo * .92 : Math.max(t0 + .4, d * .72);
   let acc = 0, out = '';
   chunks.forEach((c, i) => {
     const at = t0 + (t1 - t0) * acc / tot; acc += lens[i];
@@ -295,9 +296,10 @@ function chipHTML(sc, lt) {
 }
 
 let V = null;
-function setup(i) {
+// timing (optional): [{d, vo}] per scene from the narration track; vo = seconds of speech.
+function setup(i, timing) {
   V = VIDEOS[i]; let acc = 0;
-  V.scenes.forEach(s => { s.start = acc; acc += s.d; });
+  V.scenes.forEach((s, k) => { if (timing) { s.d = timing[k].d; s.vo = timing[k].vo; } s.start = acc; acc += s.d; });
   V.total = acc; return acc;
 }
 function draw(t) {
@@ -316,7 +318,7 @@ function draw(t) {
   h += `<div class="hdr ${light ? 'dark' : ''}"><span>บทที่ 8 · พลังงานสีเขียว</span><span class="ep">EP ${V.ep}/5</span></div>`;
   h += `<div class="prog"><div style="width:${(t / V.total * 100).toFixed(2)}%"></div></div>`;
   h += chipHTML(sc, lt);
-  h += capHTML(sc.cap, sc.en, lt, d, light);
+  h += capHTML(sc.cap, sc.en, lt, d, light, sc.vo);
   document.getElementById('stage').innerHTML = h;
 }
 // Sound cue list for the audio mixer: scene changes, label chips, items popping in.
@@ -325,6 +327,7 @@ function events() {
   V.scenes.forEach((s, i) => {
     if (i > 0) ev.push({ t: s.start, type: 'whoosh' });
     if (s.chip || s.tag) ev.push({ t: s.start + .08, type: 'ding' });
+    if (s.vo) ev.push({ t: s.start + VO_DELAY, type: 'voice', i });
     if (s.art && s.art.sfx) s.art.sfx(s.d).forEach(x => ev.push({ t: s.start + x, type: 'pop' }));
   });
   return { total: V.total, events: ev };
