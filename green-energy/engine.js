@@ -297,7 +297,7 @@ function chipHTML(sc, lt) {
 let V = null;
 // timing (optional): [{d, vo}] per scene from the narration track; vo = seconds of speech.
 function setup(i, timing) {
-  V = VIDEOS[i]; let acc = 0;
+  V = VIDEOS[i]; V.i = i; let acc = 0;
   V.scenes.forEach((s, k) => { if (timing) { s.d = timing[k].d; s.vo = timing[k].vo; } s.start = acc; acc += s.d; });
   V.total = acc; return acc;
 }

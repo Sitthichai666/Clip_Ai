@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:K;src:url(fonts/Kanit-Medium.ttf);font-weight:500}
+@font-face{font-family:K;src:url(fonts/Kanit-SemiBold.ttf);font-weight:600}
+@font-face{font-family:K;src:url(fonts/Kanit-Bold.ttf);font-weight:700}
+@font-face{font-family:K;src:url(fonts/Kanit-ExtraBold.ttf);font-weight:800}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#0a1136}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:K,'Noto Color Emoji'}
+#stage svg{font-family:K,'Noto Color Emoji'}
+.pics{position:absolute;inset:0;overflow:hidden}
+.bg{position:absolute;left:0;top:0;width:1920px;height:1080px;object-fit:cover;transform-origin:50% 50%}
+.shade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.25) 0,rgba(0,0,0,0) 18%,rgba(0,0,0,0) 62%,rgba(0,0,0,.62) 100%)}
+.shade.m-title{background:radial-gradient(ellipse at 50% 55%,rgba(10,17,54,.25),rgba(10,17,54,.75))}
+.shade.m-panel{background:linear-gradient(to right,rgba(0,0,0,0) 35%,rgba(10,17,54,.55) 60%),linear-gradient(to bottom,rgba(0,0,0,0) 62%,rgba(0,0,0,.6) 100%)}
+.hdr16{position:absolute;right:48px;top:36px;background:rgba(255,255,255,.88);color:#1d2b4f;font-weight:600;font-size:28px;border-radius:40px;padding:6px 26px}
+.hdr16 b{color:#e0861f;margin-left:10px}
+.lbl{position:absolute;left:56px;top:44px;max-width:1150px;background:rgba(255,253,245,.92);color:#1d2b4f;font-weight:700;font-size:56px;line-height:1.25;border-radius:26px;padding:10px 36px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.ttl{position:absolute;left:0;right:0;top:330px;text-align:center;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.55)}
+.ttl .kick{display:inline-block;background:#ffd23f;color:#1d2b4f;font-weight:700;font-size:40px;border-radius:40px;padding:6px 34px;text-shadow:none}
+.ttl .big{font-weight:800;font-size:150px;line-height:1.25;margin-top:16px}
+.ttl .sub{font-weight:600;font-size:56px;color:#e8edff}
+.hook{position:absolute;left:56px;top:44px;transform-origin:0 0;max-width:1150px;background:#fff;color:#1d2b4f;font-weight:700;font-size:62px;line-height:1.25;border-radius:30px;padding:18px 40px 24px 130px;box-shadow:0 12px 34px rgba(0,0,0,.3)}
+.hook .q{position:absolute;left:28px;top:16px;width:80px;height:80px;border-radius:50%;background:#ef4b4b;color:#fff;font-weight:800;font-size:60px;text-align:center;line-height:78px}
+.panel{position:absolute;right:56px;top:120px;width:800px;height:820px}
+.ov{position:absolute;left:0;top:0}
+.capbox.cap16{position:absolute;left:120px;right:120px;top:auto;bottom:58px;text-align:center}
+.cap16 .cap{font-weight:700;font-size:58px !important;line-height:1.3;color:#fff;text-shadow:0 4px 0 #0a1136,3px 3px 0 #0a1136,-3px 3px 0 #0a1136,3px -3px 0 #0a1136,-3px -3px 0 #0a1136,0 0 18px rgba(0,0,0,.6)}
+.cap16 .en{margin-top:6px;font-weight:500;font-size:30px;color:#eef2ff;text-shadow:0 2px 0 #0a1136,2px 2px 0 #0a1136,-2px 2px 0 #0a1136,0 0 10px #0a1136}
+.prog16{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,.2)}
+.prog16 div{height:100%;background:#ffd23f}
+</style></head><body><div id="stage"></div>
+<script src="engine.js"></script><script src="topics.js"></script><script src="voice.js"></script><script src="land.js"></script>
+<script>draw = draw16; const q=new URLSearchParams(location.search);if(q.has('v')){setup(+q.get('v'));draw(+(q.get('t')||1.5));}</script>
+</body></html>
