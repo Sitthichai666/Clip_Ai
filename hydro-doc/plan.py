@@ -26,6 +26,8 @@ crops = [lambda: ({'s':1.05,'x':0,'y':0},{'s':1.16,'x':0,'y':-30}),
          lambda: ({'s':1.45,'x':random.choice([-120,120]),'y':random.choice([-200,150])},{'s':1.35,'x':random.choice([-60,60]),'y':0}),
          lambda: ({'s':1.25,'x':-110,'y':60},{'s':1.25,'x':110,'y':-40}),
          lambda: ({'s':1.3,'x':0,'y':200},{'s':1.18,'x':0,'y':-120})]
+DRY = {'faraday','generator','transformer','city','lines','switch','earth','turbine','construction','village'}
+INDOOR = {'faraday','generator','transformer','turbine','switch'}
 t = START; shots = []; subs = []; timing = []; used = {}
 for k, (key, txt, _) in enumerate(S):
     vo = dur(f'vo/{k:02d}.wav'); d = vo + GAP
@@ -34,7 +36,10 @@ for k, (key, txt, _) in enumerate(S):
     start_c = used.get(img, 0)
     for j in range(n):
         a, b = crops[(start_c + j) % 4]()
-        shots.append({'img': img, 't0': t + d * j / n, 't1': t + d * (j + 1) / n, 'from': a, 'to': b, 'dissolve': j == 0})
+        ang = random.uniform(0, 6.283); mag = random.uniform(.028, .042)
+        shots.append({'img': img, 't0': t + d * j / n, 't1': t + d * (j + 1) / n, 'from': a, 'to': b, 'dissolve': j == 0,
+                      'par': [round(mag * __import__('math').cos(ang), 4), round(mag * .6 * __import__('math').sin(ang), 4)],
+                      'water': 0 if img in DRY else 1, 'fog': .15 if img in INDOOR else .6, 'parts': 'dust' if img in DRY else 'spray'})
     used[img] = start_c + n
     ph = phrases(txt); L = sum(len(p.replace('*','')) for p in ph); tt = t
     for p in ph:
