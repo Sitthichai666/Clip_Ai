@@ -1,0 +1,52 @@
+# python3 plan.py  -> plan.json, timing.json  (needs vo/NN.wav and imgmap.json)
+import json, re, random, wave, os
+random.seed(3)
+S = json.load(open('script.json')); M = json.load(open(__import__('os').environ.get('IMGMAP','imgmap.json')))
+GAP, START = .45, .8
+def dur(f):
+    w = wave.open(f); return w.getnframes() / w.getframerate()
+def phrases(txt, maxc=26):
+    words = txt.split(' '); out = []; cur = ''
+    for w in words:
+        if not w: continue
+        cand = (cur + ' ' + w).strip()
+        if len(cand.replace('*', '')) > maxc and cur: out.append(cur); cur = w
+        else: cur = cand
+    if cur: out.append(cur)
+    # fix highlight spanning phrases
+    res = []; open_ = False
+    for p in out:
+        q = ('*' + p) if open_ else p
+        if q.count('*') % 2: q += '*'; open_ = True
+        else: open_ = False
+        res.append(q)
+    return res
+def html(p): return re.sub(r'\*([^*]*)\*', r'<b>\1</b>', p)
+crops = [lambda: ({'s':1.05,'x':0,'y':0},{'s':1.16,'x':0,'y':-30}),
+         lambda: ({'s':1.45,'x':random.choice([-120,120]),'y':random.choice([-200,150])},{'s':1.35,'x':random.choice([-60,60]),'y':0}),
+         lambda: ({'s':1.25,'x':-110,'y':60},{'s':1.25,'x':110,'y':-40}),
+         lambda: ({'s':1.3,'x':0,'y':200},{'s':1.18,'x':0,'y':-120})]
+t = START; shots = []; subs = []; timing = []; used = {}
+for k, (key, txt, _) in enumerate(S):
+    vo = dur(f'vo/{k:02d}.wav'); d = vo + GAP
+    timing.append({'t': round(t, 3), 'vo': round(vo, 3)})
+    img = M[key]; n = max(1, round(d / 3.6))
+    start_c = used.get(img, 0)
+    for j in range(n):
+        a, b = crops[(start_c + j) % 4]()
+        shots.append({'img': img, 't0': t + d * j / n, 't1': t + d * (j + 1) / n, 'from': a, 'to': b, 'dissolve': j == 0})
+    used[img] = start_c + n
+    ph = phrases(txt); L = sum(len(p.replace('*','')) for p in ph); tt = t
+    for p in ph:
+        dd = vo * len(p.replace('*','')) / L
+        subs.append({'t0': tt, 't1': tt + dd + (.05 if p != ph[-1] else .25), 'html': html(p)}); tt += dd
+    t += d
+total = t + 1.6
+shots[0]['t0'] = 0; shots[-1]['t1'] = total
+NUM = {'1882': 'ค.ศ. 1882', 'faraday': 'ค.ศ. 1831', 'world': '15%', 'threegorges': '22,500 MW'}
+nums = [{'t0': timing[k]['t'] + .3, 't1': timing[k]['t'] + timing[k]['vo'], 'text': NUM[s[0]]} for k, s in enumerate(S) if s[0] in NUM]
+FL = {'1882', 'question', 'damwide', 'types', 'thai', 'pros', 'cons', 'recap'}
+flashes = [timing[k]['t'] for k, s in enumerate(S) if s[0] in FL]
+json.dump({'shots': shots, 'subs': subs, 'nums': nums, 'flashes': flashes, 'total': total}, open('plan.json', 'w'), ensure_ascii=False)
+json.dump({'timing': timing, 'total': total, 'flashes': flashes}, open('timing.json', 'w'))
+print(len(shots), 'shots', len(subs), 'subs', 'total %.1fs' % total)
