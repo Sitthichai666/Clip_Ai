@@ -14,8 +14,9 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
 #num{position:absolute;left:0;right:0;top:700px;text-align:center;font-family:K;font-size:150px;color:rgba(255,255,255,.92);letter-spacing:4px;
  text-shadow:0 6px 30px rgba(0,0,0,.7);opacity:0}
 </style></head><body>
-<canvas id="gl" width="1080" height="1920" style="position:absolute;inset:0"></canvas><canvas id="pt" width="1080" height="1920" style="position:absolute;inset:0"></canvas>
+<canvas id="gl" width="1080" height="1920" style="position:absolute;inset:0"></canvas><canvas id="pt" width="1080" height="1920" style="position:absolute;inset:0"></canvas><canvas id="tA" width="1080" height="1920" style="position:absolute;inset:0;opacity:0"></canvas><canvas id="tB" width="1080" height="1920" style="position:absolute;inset:0;opacity:0"></canvas>
 <div id="grad"></div><div id="vig"></div><canvas id="grain" width="640" height="1100"></canvas><div id="num"></div><div id="flash"></div><div id="sub"></div>
+<script src="toon.js"></script>
 <script>
 let P=null;
 const S=document.getElementById('sub'),N=document.getElementById('num'),F=document.getElementById('flash');
@@ -53,7 +54,7 @@ const TX={};
 function tex(im){const t=G.createTexture();G.bindTexture(G.TEXTURE_2D,t);G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,im);
  for(const [a,b] of [[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR],[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE]])G.texParameteri(G.TEXTURE_2D,a,b);return t}
 function ld(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
-async function setup(p){P=p;const keys=[...new Set(p.shots.map(s=>s.img))];
+async function setup(p){P=p;await document.fonts.load('54px K');await document.fonts.load('70px KB');const keys=[...new Set(p.shots.filter(s=>s.img).map(s=>s.img))];
  for(const k of keys){TX[k]={t:tex(await ld('img/'+k+'.jpg')),d:tex(await ld('depth/'+k+'.png'))}}}
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 function cam(sh,t){const u=Math.min(1,Math.max(0,(t-sh.t0)/(sh.t1-sh.t0)));const e=ease(u)*.6+u*.4;const a=sh.from,b=sh.to;
@@ -68,13 +69,19 @@ function parts(t,kind){pt.clearRect(0,0,1080,1920);if(kind==='none')return;
  for(const p of PS){const x=((p.x+Math.sin(t*.3*p.sp+p.ph)*.03+t*.006*p.sp)%1)*1080,y=((p.y-t*.012*p.sp*p.z+10)%1)*1920;
   const r=1.2+p.z*2.8,a=.10+.25*p.z*(.5+.5*Math.sin(t*p.sp+p.ph));
   pt.fillStyle=`rgba(255,240,215,${a})`;pt.beginPath();pt.arc(x,y,r,0,6.283);pt.fill()}}
+const TA=document.getElementById('tA'),TB=document.getElementById('tB'),ta=TA.getContext('2d'),tb=TB.getContext('2d');
+function toon(cx,sh,t){cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,1080,1920);const u=Math.max(0,t-sh.a0),su=Math.max(0,t-sh.s0);
+ cx.save();const z=1.04+.02*Math.sin(u*.2);cx.translate(540,960);cx.scale(z,z);cx.translate(-540,-960);TOON[sh.anim](cx,u,sh.stage,su);cx.restore()}
 function draw(t){
  const sh=P.shots;let i=sh.findIndex(s=>t>=s.t0&&t<s.t1);if(i<0)i=t<sh[0].t0?0:sh.length-1;const c=sh[i];
- const XF=.45;const n=sh[i+1];let mx=0;
- bind(c,t,0,U.c0,U.q0,U.w0,U.f0);
- if(n&&n.dissolve&&t>c.t1-XF){bind(n,t,2,U.c1,U.q1,U.w1,U.f1);mx=(t-(c.t1-XF))/XF}
- G.uniform1f(U.mx,mx);G.uniform1f(U.tm,t);G.viewport(0,0,1080,1920);G.drawArrays(G.TRIANGLE_STRIP,0,4);
- parts(t,c.parts||'dust');
+ const XF=.45;const n=sh[i+1];const inX=n&&n.dissolve&&t>c.t1-XF;const mx=inX?(t-(c.t1-XF))/XF:0;
+ let glc=c.anim?null:c, gln=null;
+ if(inX&&!n.anim){if(glc)gln=n;else glc=n}
+ if(glc){bind(glc,t,0,U.c0,U.q0,U.w0,U.f0);let m=0;if(gln){bind(gln,t,2,U.c1,U.q1,U.w1,U.f1);m=mx}
+  G.uniform1f(U.mx,m);G.uniform1f(U.tm,t);G.viewport(0,0,1080,1920);G.drawArrays(G.TRIANGLE_STRIP,0,4)}
+ if(c.anim){toon(ta,c,t);TA.style.opacity=(inX&&!n.anim)?1-mx:1}else TA.style.opacity=0;
+ if(inX&&n.anim){toon(tb,n,t);TB.style.opacity=mx}else TB.style.opacity=0;
+ parts(t,c.anim?'none':(c.parts||'dust'));
  // flash
  let fo=0;for(const f of P.flashes){const d=t-f;if(d>-.08&&d<.35)fo=Math.max(fo,d<0?(d+.08)/.08:1-d/.35)}F.style.opacity=fo*.85;
  // subtitle

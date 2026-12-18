@@ -28,11 +28,20 @@ crops = [lambda: ({'s':1.05,'x':0,'y':0},{'s':1.16,'x':0,'y':-30}),
          lambda: ({'s':1.3,'x':0,'y':200},{'s':1.18,'x':0,'y':-120})]
 DRY = {'faraday','generator','transformer','city','lines','switch','earth','turbine','construction','village'}
 INDOOR = {'faraday','generator','transformer','turbine','switch'}
+ANIM = {'ocean':('cycle',0),'clouds':('cycle',1),'stream':('cycle',2),'height':('energy',0),'fall':('energy',1),
+ 'intake':('section',0),'penstock':('section',1),'turbine':('section',2),'shaft':('section',3),'generator':('induction',0),'induction':('induction',1),
+ 'chain':('chain',0),'pumped':('pumped',0),'night':('pumped',1),'peak':('pumped',2)}
+if os.environ.get('NOANIM'): ANIM = {}
+a0 = {}
 t = START; shots = []; subs = []; timing = []; used = {}
 for k, (key, txt, _) in enumerate(S):
     vo = dur(f'vo/{k:02d}.wav'); d = vo + GAP
     timing.append({'t': round(t, 3), 'vo': round(vo, 3)})
-    img = M[key]; n = max(1, round(d / 3.6))
+    if key in ANIM:
+        nm, stg = ANIM[key]
+        if stg == 0: a0[nm] = t
+        shots.append({'anim': nm, 'stage': stg, 'a0': a0[nm], 's0': t, 't0': t, 't1': t + d, 'dissolve': stg == 0})
+    img = M[key]; n = 0 if key in ANIM else max(1, round(d / 3.6))
     start_c = used.get(img, 0)
     for j in range(n):
         a, b = crops[(start_c + j) % 4]()
