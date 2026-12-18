@@ -70,6 +70,8 @@ NUM = {'1882': 'ค.ศ. 1882', 'faraday': 'ค.ศ. 1831', 'world': '15%', 'thr
 nums = [{'t0': timing[k]['t'] + .3, 't1': timing[k]['t'] + timing[k]['vo'], 'text': NUM[s[0]]} for k, s in enumerate(S) if s[0] in NUM and s[0] not in ANIM]
 FL = {'1882', 'question', 'damwide', 'types', 'thai', 'pros', 'cons', 'recap'}
 flashes = [timing[k]['t'] for k, s in enumerate(S) if s[0] in FL]
-json.dump({'shots': shots, 'subs': subs, 'nums': nums, 'flashes': flashes, 'total': total}, open('plan.json', 'w'), ensure_ascii=False)
+CHS = [(0,'ที่มาของพลังงานน้ำ'),(10,'หลักการทำงาน'),(15,'ภายในโรงไฟฟ้าพลังน้ำ'),(28,'ประเภทของโรงไฟฟ้า'),(34,'ไทยและทั่วโลก'),(38,'ข้อดีและข้อเสีย'),(47,'ทบทวนบทเรียน')]
+chapters = [{'title': tt, 't0': timing[k]['t'] if j else 0, 't1': (timing[CHS[j+1][0]]['t'] if j+1 < len(CHS) else total)} for j,(k,tt) in enumerate(CHS)]
+json.dump({'chapters': chapters, 'shots': shots, 'subs': subs, 'nums': nums, 'flashes': flashes, 'total': total}, open('plan.json', 'w'), ensure_ascii=False)
 json.dump({'timing': timing, 'total': total, 'flashes': flashes}, open('timing.json', 'w'))
 print(len(shots), 'shots', len(subs), 'subs', 'total %.1fs' % total)

@@ -25,23 +25,29 @@
   // intro: 0 switch at night, 1 giant generator lighting a city, 2 title ---------
   T.intro = function (c, u, stage, su) {
     if (stage === 0) {
-      nightBg(c); moon(c, 860, 260, 60, 1);
-      // distant dam & river on horizon
-      hills(c, 900, '#0f2238', 90, .006, 1); c.fillStyle = '#6f7a84'; c.fillRect(760, 820, 160, 70); c.fillStyle = '#2f8fd8'; c.fillRect(760, 890, 160, 20);
-      hills(c, 1050, '#13293f', 60, .01, 3); soil(c);
-      const on = su > 2.2 ? 1 : 0;
-      house(c, 300, 1090, 1.6, on);
-      // wire from house to dam
-      const wa = app(su, 5, 1.5); c.save(); c.strokeStyle = `rgba(255,216,58,${wa})`; c.lineWidth = 6; c.setLineDash([20, 16]); c.lineDashOffset = u * 60; c.beginPath(); c.moveTo(380, 930); c.quadraticCurveTo(600, 700, 830, 830); c.stroke(); c.restore();
-      // switch panel
-      card(c, 540, 470, 300, 380, 1, '#cfd6dd', '#e7ebef'); rr(c, -60, -110, 120, 220, 20); c.fillStyle = '#c9cfd6'; c.fill();
-      c.fillStyle = '#fff'; rr(c, -40, on ? -100 : 0, 80, 100, 14); c.fill(); c.strokeStyle = '#99a2ab'; c.lineWidth = 4; c.stroke(); c.restore();
-      // finger
-      const fy = 470 + (su < 2.2 ? -60 + 40 * ease(su / 2.2) : -20 - 60 * ease((su - 2.2) / .4));
-      c.fillStyle = '#e2b48c'; rr(c, 700, fy - 30, 200, 60, 30); c.fill();
-      if (on) { c.save(); c.globalAlpha = .25 * app(su, 2.2, .3); c.fillStyle = '#ffe9a0'; c.fillRect(0, 0, W, H); c.restore(); }
-      label(c, 'เปิดไฟ', 540, 200, app(su, 1.5), { size: 52 });
-      label(c, 'มาจากสายน้ำ หลายร้อยกิโลเมตร', 600, 760, app(su, 6), { size: 40 });
+      nightBg(c); moon(c, 820, 230, 60, 1);
+      hills(c, 760, '#0d1d31', 120, .004, 2);
+      // distant dam with reservoir on the hills (right)
+      c.fillStyle = '#1f5f95'; c.fillRect(640, 640, 440, 70);
+      c.fillStyle = '#8b96a0'; c.beginPath(); c.moveTo(700, 650); c.lineTo(1080, 650); c.lineTo(1080, 760); c.lineTo(740, 760); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(160,215,255,.85)'; for (let k = 0; k < 3; k++) c.fillRect(800 + k * 80, 700, 22, 60);
+      c.fillStyle = '#ffd86b'; for (let k = 0; k < 5; k++) c.fillRect(760 + k * 62, 668, 14, 10);
+      hills(c, 920, '#12263d', 70, .008, 4); hills(c, 1120, '#173048', 40, .012, 1); soil(c);
+      const on = app(su, 1.8, .25);
+      // pylons and wires: dam -> house
+      const P = [[900, 800, .35], [700, 920, .5], [500, 1050, .7]];
+      P.forEach(([x, y, s]) => pylon(c, x, y, s));
+      const tops = [[960, 720]].concat(P.map(([x, y, s]) => [x, y - 200 * s])).concat([[330, 960]]);
+      c.strokeStyle = '#6f7f8f'; c.lineWidth = 3; for (let i = 0; i < tops.length - 1; i++) { const [x1, y1] = tops[i], [x2, y2] = tops[i + 1]; c.beginPath(); c.moveTo(x1, y1); c.quadraticCurveTo((x1 + x2) / 2, Math.max(y1, y2) + 30, x2, y2); c.stroke(); }
+      const pa = app(su, 3.2, .6);
+      if (pa > 0) for (let k = 0; k < 10; k++) { const p = (u * .35 + k / 10) % 1, f = p * (tops.length - 1), i = Math.floor(f), q = f - i; const [x1, y1] = tops[i], [x2, y2] = tops[i + 1];
+        const mx = (x1 + x2) / 2, my = Math.max(y1, y2) + 30, x = (1 - q) * (1 - q) * x1 + 2 * (1 - q) * q * mx + q * q * x2, y = (1 - q) * (1 - q) * y1 + 2 * (1 - q) * q * my + q * q * y2;
+        c.fillStyle = `rgba(255,230,120,${pa})`; c.beginPath(); c.arc(x, y, 8, 0, PI * 2); c.fill(); }
+      // house with warm glow
+      if (on > 0) { const g = c.createRadialGradient(230, 1050, 20, 230, 1050, 360); g.addColorStop(0, `rgba(255,214,120,${.45 * on})`); g.addColorStop(1, 'rgba(255,214,120,0)'); c.fillStyle = g; c.fillRect(-200, 650, 860, 800); }
+      house(c, 230, 1110, 1.9, on);
+      label(c, 'เปิดไฟ', 230, 760, app(su, 2), { size: 52 });
+      label(c, 'ไฟฟ้าเดินทางมาจากสายน้ำ', 760, 560, app(su, 5.5), { size: 42 });
     } else if (stage === 1) {
       nightBg(c);
       // city skyline lights up
@@ -49,9 +55,12 @@
       for (let i = 0; i < 9; i++) { const x = 40 + i * 115, h = 220 + ((i * 137) % 260); c.fillStyle = '#1d2d44'; c.fillRect(x, 1240 - h, 95, h);
         for (let yy = 1240 - h + 25; yy < 1220; yy += 45) for (let xx = x + 12; xx < x + 85; xx += 28) { const k = ((xx * 7 + yy * 3) % 10) / 10; c.fillStyle = k < lit ? '#ffd86b' : '#2b3c56'; c.fillRect(xx, yy, 16, 22); } }
       soil(c);
-      // giant generator
-      c.save(); c.translate(540, 520); c.fillStyle = '#c0582e'; c.beginPath(); c.arc(0, 0, 230, 0, PI * 2); c.fill(); c.lineWidth = 12; c.strokeStyle = '#7a3418'; c.stroke();
-      c.rotate(u * 2); c.fillStyle = '#e9edf0'; for (let k = 0; k < 6; k++) { c.rotate(PI / 3); rr(c, -26, -200, 52, 150, 16); c.fill(); } c.beginPath(); c.arc(0, 0, 50, 0, PI * 2); c.fillStyle = '#7d8a96'; c.fill(); c.restore();
+      // glass of water = turbine
+      c.save(); c.translate(260, 520); c.globalAlpha = app(su, .3);
+      c.strokeStyle = '#d8eefc'; c.lineWidth = 8; c.beginPath(); c.moveTo(-90, -150); c.lineTo(-70, 150); c.lineTo(70, 150); c.lineTo(90, -150); c.stroke();
+      c.fillStyle = 'rgba(79,179,255,.75)'; c.beginPath(); c.moveTo(-82, -60 + Math.sin(u * 3) * 6); c.lineTo(82, -60 - Math.sin(u * 3) * 6); c.lineTo(70, 146); c.lineTo(-70, 146); c.closePath(); c.fill(); c.restore();
+      c.save(); c.globalAlpha = app(su, 1.5); txt(c, '=', 540, 520, 150, C.yellow, 'KB'); c.restore();
+      c.save(); c.globalAlpha = app(su, 2.2); c.fillStyle = '#3d4b58'; c.beginPath(); c.arc(820, 520, 170, 0, PI * 2); c.fill(); c.lineWidth = 10; c.strokeStyle = '#7d8a96'; c.stroke(); turbine(c, 820, 520, 155, u * 3); c.restore();
       label(c, 'น้ำที่เราดื่ม = น้ำที่หมุนเครื่องกำเนิดไฟฟ้า', 540, 160, app(su, .8), { size: 40 });
       label(c, 'แสงสว่างให้คนนับล้าน', 540, 850, app(su, 4), { size: 48 });
     } else {

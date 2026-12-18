@@ -12,11 +12,14 @@
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function label(c, txt, x, y, a = 1, opt = {}) {
     if (a <= 0) return; const fs = opt.size || 44; c.save(); c.globalAlpha *= a; c.font = `${fs}px K`;
-    const w = c.measureText(txt).width + fs * .9, h = fs * 1.55; const s = .85 + .15 * a;
-    c.translate(x, y); c.scale(s, s);
-    rr(c, -w / 2, -h / 2, w, h, h / 2); c.fillStyle = opt.bg || 'rgba(10,20,35,.82)'; c.fill();
-    c.lineWidth = 3; c.strokeStyle = opt.edge || C.yellow; c.stroke();
-    c.fillStyle = opt.color || C.white; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, 0, fs * .06); c.restore();
+    const w = c.measureText(txt).width + fs * 1.3, h = fs * 1.6;
+    x = Math.max(w / 2 + 24, Math.min(W - w / 2 - 24, x));
+    c.translate(x, y + (1 - a) * 24);
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 22; c.shadowOffsetY = 6;
+    rr(c, -w / 2, -h / 2, w, h, 16); c.fillStyle = opt.bg || 'rgba(12,20,32,.78)'; c.fill();
+    c.shadowColor = 'transparent'; c.lineWidth = 1.5; c.strokeStyle = 'rgba(255,255,255,.18)'; c.stroke();
+    c.fillStyle = opt.edge || C.yellow; rr(c, -w / 2, -h / 2, fs * .22, h, 6); c.fill();
+    c.fillStyle = opt.color || C.white; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, fs * .12, fs * .06); c.restore();
   }
   function arrow(c, x1, y1, x2, y2, col, lw = 10, a = 1) {
     if (a <= 0) return; c.save(); c.globalAlpha *= a; c.strokeStyle = col; c.fillStyle = col; c.lineWidth = lw; c.lineCap = 'round';
@@ -47,7 +50,7 @@
     c.save(); if (glow > 0) { const g = c.createRadialGradient(x, y, 10, x, y, 220); g.addColorStop(0, `rgba(255,230,120,${.75 * glow})`); g.addColorStop(1, 'rgba(255,230,120,0)'); c.fillStyle = g; c.fillRect(x - 220, y - 220, 440, 440); }
     c.beginPath(); c.arc(x, y, 62, 0, PI * 2); c.fillStyle = `rgb(${120 + 135 * glow},${120 + 110 * glow},${90 + 30 * glow})`; c.fill(); c.lineWidth = 6; c.strokeStyle = '#2a2a2a'; c.stroke();
     c.fillStyle = '#8b96a0'; rr(c, x - 32, y + 52, 64, 50, 8); c.fill(); c.stroke();
-    c.strokeStyle = glow > .2 ? '#fff4b0' : '#555'; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 20, y + 40); c.lineTo(x - 12, y - 10); c.lineTo(x, y + 8); c.lineTo(x + 12, y - 10); c.lineTo(x + 20, y + 40); c.stroke(); c.restore();
+    c.strokeStyle = glow > .2 ? '#fff4b0' : '#666'; c.lineWidth = 4; c.beginPath(); c.moveTo(x - 14, y + 42); c.lineTo(x - 14, y + 5); c.moveTo(x + 14, y + 42); c.lineTo(x + 14, y + 5); c.stroke(); c.beginPath(); for (let k = 0; k <= 12; k++) { const xx = x - 14 + k * 28 / 12; c.lineTo(xx, y + 5 - Math.abs(Math.sin(k * PI / 3)) * 10); } c.stroke(); c.restore();
   }
 
   function soil(c, seaTo = 0) {
