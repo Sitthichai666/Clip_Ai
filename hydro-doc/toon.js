@@ -97,23 +97,34 @@
     label(c, 'ควบแน่นเป็นเมฆ', cx, cy - 150, stage === 1 ? app(su, 1) : 0);
     label(c, 'ฝนตกบนภูเขา', 820, 1000, stage === 1 ? app(su, 5) : 0);
     label(c, 'ไหลกลับสู่ทะเล', 620, 1000, stage === 2 ? app(su, .8) : 0);
-    label(c, 'วัฏจักรน้ำ', 540, 170, stage === 2 ? app(su, 3.5) : 0, { size: 64 });
+    label(c, 'วัฏจักรน้ำ', 540, 170, stage === 2 ? app(su, 3.5) : stage === 3 ? 1 : 0, { size: 64 });
+    if (stage === 3) {
+      const a = app(su, .5, 1); c.save(); c.globalAlpha = a; c.strokeStyle = 'rgba(255,210,90,.85)'; c.lineWidth = 14; c.lineCap = 'round';
+      for (let k = 0; k < 3; k++) { const a0 = u * .6 + k * 2.094; c.beginPath(); c.arc(540, 820, 300, a0, a0 + 1.6); c.stroke();
+        const ax = 540 + Math.cos(a0 + 1.6) * 300, ay = 820 + Math.sin(a0 + 1.6) * 300, d = a0 + 1.6 + PI / 2;
+        c.beginPath(); c.moveTo(ax + Math.cos(d) * 34, ay + Math.sin(d) * 34); c.lineTo(ax + Math.cos(d + 2.3) * 30, ay + Math.sin(d + 2.3) * 30); c.lineTo(ax + Math.cos(d - 2.3) * 30, ay + Math.sin(d - 2.3) * 30); c.closePath(); c.fillStyle = 'rgba(255,210,90,.85)'; c.fill(); }
+      c.restore();
+      label(c, 'พลังงานมาจากดวงอาทิตย์', 540, 330, app(su, 1.5), { size: 50 });
+      label(c, 'หมุนเวียนไม่มีวันหมด', 540, 1080, app(su, 6), { size: 46, edge: '#9fe870' });
+    }
   }
 
   // 2. Potential -> kinetic -----------------------------------------------------
-  function energy(c, u, stage, su) {
+  function energy(c, u, S, su) {
+    const stage = S === 0 ? -1 : S >= 2 ? 1 : 0; if (S === 3) su += 20;
     sky(c, '#0b2440', '#2a6a96');
     // ground and gorge
     c.fillStyle = C.rock; c.beginPath(); c.moveTo(0, 380); c.lineTo(0, 1250); c.lineTo(1080, 1250); c.lineTo(1080, 1130); c.lineTo(560, 1130); c.lineTo(560, 380); c.closePath(); c.fill();
     // reservoir water
     const g = c.createLinearGradient(0, 430, 0, 1100); g.addColorStop(0, '#3aa0e8'); g.addColorStop(1, '#14507f');
-    c.fillStyle = g; c.fillRect(0, 440, 470, 690);
-    for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(40 + ((i * 120 + u * 30) % 380), 455 + i * 6, 60, 5); }
+    const lvl = S === 0 ? .35 + .65 * ease((su - .5) / 6) : 1, top = 1130 - 690 * lvl;
+    c.fillStyle = g; c.fillRect(0, top, 470, 1130 - top);
+    for (let i = 0; i < 4; i++) { c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(40 + ((i * 120 + u * 30) % 380), top + 15 + i * 6, 60, 5); }
     // dam
     c.fillStyle = C.concrete; c.beginPath(); c.moveTo(470, 400); c.lineTo(540, 400); c.lineTo(600, 1130); c.lineTo(470, 1130); c.closePath(); c.fill();
     c.strokeStyle = C.concrete2; c.lineWidth = 6; c.stroke();
     // height arrow
-    const ha = stage === 0 ? app(su, 1.5) : 1;
+    const ha = stage < 0 ? 0 : stage === 0 ? app(su, 1.5) : 1;
     c.save(); c.globalAlpha = ha; c.setLineDash([16, 14]); c.strokeStyle = C.yellow; c.lineWidth = 5; c.beginPath(); c.moveTo(700, 440); c.lineTo(1000, 440); c.stroke(); c.restore();
     arrow(c, 860, 1110, 860, 460, C.yellow, 9, ha); arrow(c, 860, 470, 860, 1120, C.yellow, 9, ha);
     label(c, 'ความสูง', 960, 780, ha, { size: 40 });
@@ -129,7 +140,7 @@
       c.restore();
     }
     // energy bars
-    const pe = stage === 0 ? app(su, 3, 2) : 1 - ease(su / 7), ke = stage === 0 ? 0 : ease(su / 7);
+    const pe = stage < 0 ? .5 * lvl * app(su, 6, 1) : stage === 0 ? .35 + .65 * app(su, 3, 2) : 1 - ease(su / 7), ke = stage <= 0 ? 0 : ease(su / 7);
     const bx = 120, by = 180;
     c.save(); rr(c, 60, 120, 960, 230, 28); c.fillStyle = 'rgba(8,18,32,.78)'; c.fill();
     c.font = '40px K'; c.fillStyle = C.white; c.textBaseline = 'middle';
@@ -138,8 +149,12 @@
     if (pe > .01) { rr(c, 420, by - 15, 540 * pe, 50, 25); c.fillStyle = '#3aa0e8'; c.fill(); }
     if (ke > .01) { rr(c, 420, by + 85, 540 * ke, 50, 25); c.fillStyle = '#ff9f2e'; c.fill(); }
     c.restore();
+    if (S === 3) { c.fillStyle = '#3d4b58'; c.beginPath(); c.arc(760, 1140, 92, 0, PI * 2); c.fill(); turbine(c, 760, 1140, 84, u * 5); }
     soil(c);
-    label(c, 'แรงโน้มถ่วง', 640, 1040, stage >= 1 ? app(su, 2) : 0, { size: 40 });
+    label(c, 'แรงโน้มถ่วง', 640, 1040, stage >= 1 && S !== 3 ? app(su, 2) : 0, { size: 40 });
+    label(c, 'น้ำถูกกักไว้หลังเขื่อน', 260, 560, S === 0 ? app(su, 1) : 0, { size: 42 });
+    label(c, 'สะสมพลังงาน', 260, 900, S === 0 ? app(su, 6.5) : 0, { size: 48 });
+    label(c, 'จับพลังงานด้วยกังหัน', 760, 960, S === 3 ? app(su - 20, 3) : 0, { size: 44 });
   }
 
   // 3. Plant cross-section --------------------------------------------------------
@@ -149,7 +164,8 @@
   function turbine(c, x, y, r, ang) { c.save(); c.translate(x, y); c.rotate(ang); for (let i = 0; i < 8; i++) { c.rotate(PI / 4); c.fillStyle = '#c9d2da'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * .6, -r * .3, r, 0); c.quadraticCurveTo(r * .6, r * .15, 0, 0); c.fill(); }
     c.beginPath(); c.arc(0, 0, r * .25, 0, PI * 2); c.fillStyle = '#7d8a96'; c.fill(); c.restore(); }
   function glow(c, x, y, r, a) { if (a <= 0) return; c.save(); c.globalAlpha = a; c.strokeStyle = C.yellow; c.lineWidth = 8; c.setLineDash([18, 12]); c.beginPath(); c.arc(x, y, r, 0, PI * 2); c.stroke(); c.restore(); }
-  function section(c, u, stage, su) {
+  function section(c, u, S, su) {
+    const stage = S - 1;
     sky(c, '#0a1e36', '#24597f');
     // ground
     c.fillStyle = '#4a3b2f'; c.fillRect(0, 1000, W, 260); c.fillStyle = C.rock; c.beginPath(); c.moveTo(0, 1000); c.lineTo(380, 1000); c.lineTo(380, 520); c.lineTo(0, 520); c.closePath(); c.globalAlpha = 0; c.fill(); c.globalAlpha = 1;
@@ -181,7 +197,8 @@
     soil(c);
     label(c, 'ภายในโรงไฟฟ้าพลังน้ำ', 540, 230, 1, { size: 58 });
     // highlights & labels by stage
-    const hl = [[383, 940, 70, 'ช่องรับน้ำ + ตะแกรง', 300, 780], [580, 1030, 95, 'ท่อส่งน้ำ', 400, 1120], [790, 1130, 105, 'กังหันน้ำ (เทอร์ไบน์)', 560, 700], [790, 905, 120, 'เครื่องกำเนิดไฟฟ้า', 540, 700]][stage];
+    const hl = stage < 0 ? null : [[383, 940, 70, 'ช่องรับน้ำ + ตะแกรง', 300, 780], [580, 1030, 95, 'ท่อส่งน้ำ', 400, 1120], [790, 1130, 105, 'กังหันน้ำ (เทอร์ไบน์)', 560, 700], [790, 905, 120, 'เครื่องกำเนิดไฟฟ้า', 540, 700]][stage];
+    if (S === 0) { label(c, 'น้ำเดินทางผ่านอะไรบ้าง?', 540, 360, app(su, 3), { size: 50 }); }
     if (hl) { glow(c, hl[0], hl[1], hl[2], app(su, .5)); label(c, hl[3], hl[4], hl[5], app(su, .5), { size: 46 }); }
     if (stage === 3) label(c, 'พลังงานกล', 900, 1010, app(su, 2.5), { size: 38, edge: '#ff9f2e' });
     label(c, 'อ่างเก็บน้ำ', 190, 470, 1, { size: 40, edge: '#7cc6ff' });
@@ -212,9 +229,20 @@
     c.strokeStyle = '#c77a35'; c.lineWidth = 12; c.beginPath(); c.moveTo(cx - 60, cy - R - 70); c.lineTo(cx - 60, 380); c.lineTo(cx - 25, 330); c.stroke(); c.beginPath(); c.moveTo(cx + 60, cy - R - 70); c.lineTo(cx + 60, 380); c.lineTo(cx + 25, 330); c.stroke();
     if (stage >= 1) for (let i = 0; i < 8; i++) { const p = (u * .8 + i / 8) % 1; const y = cy - R - 70 - p * (cy - R - 70 - 380); c.fillStyle = `rgba(255,240,120,${.9 * app(su, .3)})`; c.beginPath(); c.arc(cx - 60, y, 9, 0, PI * 2); c.fill(); c.beginPath(); c.arc(cx + 60, 380 + p * (cy - R - 70 - 380), 9, 0, PI * 2); c.fill(); }
     bulb(c, cx, 250, cur);
-    label(c, 'แม่เหล็ก', cx, cy + R + 125, stage === 0 ? app(su, 1) : 1, { size: 44 });
+    label(c, 'แม่เหล็ก', cx, cy + R + 125, stage === 0 ? app(su, 1) : stage === 1 ? 1 : 0, { size: 44 });
     label(c, 'ขดลวดทองแดง', 820, 470, stage === 0 ? app(su, 3) : 1, { size: 40, edge: C.copper });
-    label(c, 'กระแสไฟฟ้า!', 260, 300, stage >= 1 ? app(su, 1.2) : 0, { size: 44 });
+    label(c, 'กระแสไฟฟ้า!', 260, 300, stage === 1 ? app(su, 1.2) : 0, { size: 44 });
+    if (stage === 2) {
+      const a = app(su, .2, .8); c.save(); c.globalAlpha = a * .7; c.fillStyle = '#050b16'; c.fillRect(0, 0, W, H); c.globalAlpha = a;
+      c.translate(540, 760); rr(c, -420, -330, 840, 660, 40); c.fillStyle = '#f3ead6'; c.fill(); c.lineWidth = 10; c.strokeStyle = '#b08a4e'; c.stroke();
+      // portrait silhouette
+      c.fillStyle = '#4a3a2a'; c.beginPath(); c.arc(0, -120, 95, 0, PI * 2); c.fill(); c.beginPath(); c.moveTo(-170, 60); c.quadraticCurveTo(0, -60, 170, 60); c.lineTo(170, 80); c.lineTo(-170, 80); c.closePath(); c.fill();
+      c.fillStyle = '#6b5640'; c.beginPath(); c.arc(-80, -150, 40, 0, PI * 2); c.arc(80, -150, 40, 0, PI * 2); c.fill();
+      c.font = '62px K'; c.fillStyle = '#2b1d10'; c.textAlign = 'center'; c.fillText('ไมเคิล ฟาราเดย์', 0, 160);
+      c.font = '50px K'; c.fillStyle = '#9a5a1a'; c.fillText('ค.ศ. 1831', 0, 235);
+      c.restore();
+      label(c, 'หัวใจของโรงไฟฟ้าแทบทุกชนิด', 540, 1200, app(su, 4.5), { size: 44 });
+    }
   }
 
   // 5. Energy chain -----------------------------------------------------------------
@@ -273,4 +301,5 @@
   }
 
   window.TOON = { cycle, energy, section, induction, chain, pumped };
+  window.TK = { W, H, PI, C, cl, ease, app, rr, label, arrow, sky, sun, moon, stars, cloud, waves, bulb, soil, turbine };
 })();

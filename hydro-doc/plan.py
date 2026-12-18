@@ -28,9 +28,18 @@ crops = [lambda: ({'s':1.05,'x':0,'y':0},{'s':1.16,'x':0,'y':-30}),
          lambda: ({'s':1.3,'x':0,'y':200},{'s':1.18,'x':0,'y':-120})]
 DRY = {'faraday','generator','transformer','city','lines','switch','earth','turbine','construction','village'}
 INDOOR = {'faraday','generator','transformer','turbine','switch'}
-ANIM = {'ocean':('cycle',0),'clouds':('cycle',1),'stream':('cycle',2),'height':('energy',0),'fall':('energy',1),
- 'intake':('section',0),'penstock':('section',1),'turbine':('section',2),'shaft':('section',3),'generator':('induction',0),'induction':('induction',1),
- 'chain':('chain',0),'pumped':('pumped',0),'night':('pumped',1),'peak':('pumped',2)}
+ANIM = {'earth':('intro',0),'switch':('intro',1),'title':('intro',2),
+ 'ocean':('cycle',0),'clouds':('cycle',1),'stream':('cycle',2),'sunwater':('cycle',3),
+ 'waterwheel':('history',0),'mill':('history',1),'1882':('history',2),'question':('question',0),
+ 'reservoir':('energy',0),'height':('energy',1),'fall':('energy',2),'waterfall':('energy',3),
+ 'damwide':('section',0),'intake':('section',1),'penstock':('section',2),'turbine':('section',3),'shaft':('section',4),
+ 'generator':('induction',0),'induction':('induction',1),'faraday':('induction',2),
+ 'hall':('grid',0),'transformer':('grid',1),'lines':('grid',2),'outflow':('grid',3),'chain':('chain',0),
+ 'types':('types',0),'damtype':('types',1),'runriver':('types',2),'pumped':('pumped',0),'night':('pumped',1),'peak':('pumped',2),
+ 'thai':('thai',0),'lamtakhong':('thai',1),'world':('world',0),'threegorges':('world',1),
+ 'pros':('pros',0),'noburn':('pros',1),'fast':('pros',2),'farm':('pros',3),
+ 'cons':('cons',0),'flood':('cons',1),'fish':('cons',2),'ladder':('cons',3),'village':('cons',4),
+ 'recap':('chain',0),'quiz':('quiz',0),'end':('end',0)}
 if os.environ.get('NOANIM'): ANIM = {}
 a0 = {}
 t = START; shots = []; subs = []; timing = []; used = {}
@@ -58,7 +67,7 @@ for k, (key, txt, _) in enumerate(S):
 total = t + 1.6
 shots[0]['t0'] = 0; shots[-1]['t1'] = total
 NUM = {'1882': 'ค.ศ. 1882', 'faraday': 'ค.ศ. 1831', 'world': '15%', 'threegorges': '22,500 MW'}
-nums = [{'t0': timing[k]['t'] + .3, 't1': timing[k]['t'] + timing[k]['vo'], 'text': NUM[s[0]]} for k, s in enumerate(S) if s[0] in NUM]
+nums = [{'t0': timing[k]['t'] + .3, 't1': timing[k]['t'] + timing[k]['vo'], 'text': NUM[s[0]]} for k, s in enumerate(S) if s[0] in NUM and s[0] not in ANIM]
 FL = {'1882', 'question', 'damwide', 'types', 'thai', 'pros', 'cons', 'recap'}
 flashes = [timing[k]['t'] for k, s in enumerate(S) if s[0] in FL]
 json.dump({'shots': shots, 'subs': subs, 'nums': nums, 'flashes': flashes, 'total': total}, open('plan.json', 'w'), ensure_ascii=False)
