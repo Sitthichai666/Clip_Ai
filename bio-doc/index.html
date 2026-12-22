@@ -1,0 +1,107 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:K;src:url(fonts/Kanit-SemiBold.ttf)}
+@font-face{font-family:KB;src:url(fonts/Kanit-Bold.ttf)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+.L{position:absolute;inset:0;overflow:hidden}
+.L img{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;transform-origin:50% 50%;filter:contrast(1.08) saturate(.92) brightness(.92)}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 100%);pointer-events:none}
+#grad{position:absolute;left:0;right:0;bottom:0;height:900px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.45))}
+#grain{position:absolute;inset:-100px;opacity:.07;mix-blend-mode:overlay}
+#flash{position:absolute;inset:0;background:#fff;opacity:0}
+#sub{position:absolute;left:70px;right:70px;top:1290px;text-align:center;font-family:K;font-size:54px;line-height:1.35;color:#fff;
+ text-shadow:0 0 3px #000,0 0 3px #000,0 3px 8px rgba(0,0,0,.9),2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
+#sub b{color:#FFD83A;font-weight:normal}
+#chap{position:absolute;left:90px;right:90px;top:1440px;font-family:K;color:rgba(255,255,255,.85);font-size:30px;letter-spacing:1px;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+#chapT{margin-bottom:12px}#chapT span{color:#FFD83A;margin-right:14px}
+#chapB{display:flex;gap:8px}#chapB i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden;position:relative}
+#chapB i b{position:absolute;left:0;top:0;bottom:0;background:#FFD83A;border-radius:3px}
+#num{position:absolute;left:0;right:0;top:700px;text-align:center;font-family:K;font-size:150px;color:rgba(255,255,255,.92);letter-spacing:4px;
+ text-shadow:0 6px 30px rgba(0,0,0,.7);opacity:0}
+</style></head><body>
+<canvas id="gl" width="1080" height="1920" style="position:absolute;inset:0"></canvas><canvas id="pt" width="1080" height="1920" style="position:absolute;inset:0"></canvas><canvas id="tA" width="1080" height="1920" style="position:absolute;inset:0;opacity:0"></canvas><canvas id="tB" width="1080" height="1920" style="position:absolute;inset:0;opacity:0"></canvas>
+<div id="grad"></div><div id="vig"></div><canvas id="grain" width="640" height="1100"></canvas><div id="num"></div><div id="flash"></div><div id="sub"></div><div id="chap"><div id="chapT"></div><div id="chapB"></div></div>
+<script src="toon.js"></script><script src="toon2.js"></script><script src="solar.js"></script><script src="plant.js"></script><script src="bio.js"></script>
+<script>
+let P=null;
+const S=document.getElementById('sub'),N=document.getElementById('num'),F=document.getElementById('flash');
+const g=document.getElementById('grain').getContext('2d'),gi=g.createImageData(640,1100);
+const grains=[];for(let k=0;k<6;k++){for(let i=0;i<gi.data.length;i+=4){const v=Math.random()*255;gi.data[i]=gi.data[i+1]=gi.data[i+2]=v;gi.data[i+3]=255}grains.push(new ImageData(new Uint8ClampedArray(gi.data),640,1100))}
+const cv=document.getElementById('gl'),G=cv.getContext('webgl',{preserveDrawingBuffer:true});
+const pt=document.getElementById('pt').getContext('2d');
+const VS='attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}';
+const FS=`precision highp float;varying vec2 v;
+uniform sampler2D t0,d0,t1,d1;uniform vec4 c0,c1;uniform vec2 q0,q1;uniform float mx,tm,w0,w1,f0,f1;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n(p);p*=2.03;a*=.5;}return s;}
+vec3 layer(sampler2D T,sampler2D D,vec4 c,vec2 par,float wt,float fg){
+ vec2 q=(v-.5-c.yz)/c.x+.5;
+ float d=texture2D(D,q).r; q+=par*(d-.45); d=texture2D(D,q).r; 
+ vec3 col0=texture2D(T,q).rgb; float lum=dot(col0,vec3(.299,.587,.114)); float sat=max(col0.r,max(col0.g,col0.b))-min(col0.r,min(col0.g,col0.b));
+ float m=smoothstep(.45,.75,lum)*(1.-smoothstep(.10,.30,sat))*wt;
+ vec2 fl=vec2(fb(q*vec2(18.,6.)+vec2(0.,-tm*1.6))-.5, fb(q*vec2(14.,5.)+vec2(3.,-tm*2.2))-.5);
+ q+=fl*.010*m;
+ vec3 col=texture2D(T,q).rgb;
+ col+= (fb(q*vec2(30.,10.)+vec2(0.,-tm*3.))-.5)*.10*m;
+ float fog=fb(vec2(v.x*2.5+tm*.035,v.y*4.+tm*.01))*fb(vec2(v.x*1.3-tm*.02,v.y*2.2));
+ col=mix(col,vec3(.82,.86,.9),fog*fg*(1.-d)*.55);
+ col=(col-.5)*1.08+.5; float L=dot(col,vec3(.299,.587,.114)); col=mix(vec3(L),col,.92)*.92;
+ return col;}
+void main(){vec3 a=layer(t0,d0,c0,q0,w0,f0);vec3 b=mx>0.?layer(t1,d1,c1,q1,w1,f1):a;gl_FragColor=vec4(mix(a,b,mx),1);}`;
+function sh_(t,s){const o=G.createShader(t);G.shaderSource(o,s);G.compileShader(o);if(!G.getShaderParameter(o,G.COMPILE_STATUS))throw G.getShaderInfoLog(o);return o}
+const PR=G.createProgram();G.attachShader(PR,sh_(G.VERTEX_SHADER,VS));G.attachShader(PR,sh_(G.FRAGMENT_SHADER,FS));G.linkProgram(PR);G.useProgram(PR);
+const bf=G.createBuffer();G.bindBuffer(G.ARRAY_BUFFER,bf);G.bufferData(G.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),G.STATIC_DRAW);
+const pl=G.getAttribLocation(PR,'p');G.enableVertexAttribArray(pl);G.vertexAttribPointer(pl,2,G.FLOAT,false,0,0);
+const U={};for(const k of ['t0','d0','t1','d1','c0','c1','q0','q1','mx','tm','w0','w1','f0','f1'])U[k]=G.getUniformLocation(PR,k);
+G.uniform1i(U.t0,0);G.uniform1i(U.d0,1);G.uniform1i(U.t1,2);G.uniform1i(U.d1,3);
+const TX={};
+function tex(im){const t=G.createTexture();G.bindTexture(G.TEXTURE_2D,t);G.texImage2D(G.TEXTURE_2D,0,G.RGB,G.RGB,G.UNSIGNED_BYTE,im);
+ for(const [a,b] of [[G.TEXTURE_MIN_FILTER,G.LINEAR],[G.TEXTURE_MAG_FILTER,G.LINEAR],[G.TEXTURE_WRAP_S,G.CLAMP_TO_EDGE],[G.TEXTURE_WRAP_T,G.CLAMP_TO_EDGE]])G.texParameteri(G.TEXTURE_2D,a,b);return t}
+function ld(src){return new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src})}
+async function setup(p){P=p;await document.fonts.load('54px K');await document.fonts.load('70px KB');const keys=[...new Set(p.shots.filter(s=>s.img).map(s=>s.img))];
+ for(const k of keys){TX[k]={t:tex(await ld('img/'+k+'.jpg')),d:tex(await ld('depth/'+k+'.png'))}}}
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function cam(sh,t){const u=Math.min(1,Math.max(0,(t-sh.t0)/(sh.t1-sh.t0)));const e=ease(u)*.6+u*.4;const a=sh.from,b=sh.to;
+ const s=a.s+(b.s-a.s)*e,x=a.x+(b.x-a.x)*e,y=a.y+(b.y-a.y)*e;
+ const pa=sh.par||[0.03,0.01];const pp=[pa[0]*(e-.5)*2,pa[1]*(e-.5)*2];
+ return {c:[s,x/1080,y/1920,0],q:pp}}
+function bind(sh,t,unit,cu,qu,wu,fu){const tx=TX[sh.img];G.activeTexture(G.TEXTURE0+unit);G.bindTexture(G.TEXTURE_2D,tx.t);G.activeTexture(G.TEXTURE0+unit+1);G.bindTexture(G.TEXTURE_2D,tx.d);
+ const c=cam(sh,t);G.uniform4fv(cu,c.c);G.uniform2fv(qu,c.q);G.uniform1f(wu,sh.water??1);G.uniform1f(fu,sh.fog??.6)}
+// particles: drifting spray / dust
+const PN=90,PS=[];for(let i=0;i<PN;i++)PS.push({x:Math.random(),y:Math.random(),z:.3+Math.random()*.7,ph:Math.random()*6.28,sp:.2+Math.random()});
+function parts(t,kind){pt.clearRect(0,0,1080,1920);if(kind==='none')return;
+ for(const p of PS){const x=((p.x+Math.sin(t*.3*p.sp+p.ph)*.03+t*.006*p.sp)%1)*1080,y=((p.y-t*.012*p.sp*p.z+10)%1)*1920;
+  const r=1.2+p.z*2.8,a=.10+.25*p.z*(.5+.5*Math.sin(t*p.sp+p.ph));
+  pt.fillStyle=`rgba(255,240,215,${a})`;pt.beginPath();pt.arc(x,y,r,0,6.283);pt.fill()}}
+const TA=document.getElementById('tA'),TB=document.getElementById('tB'),ta=TA.getContext('2d'),tb=TB.getContext('2d');
+function toon(cx,sh,t){cx.setTransform(1,0,0,1,0,0);cx.shadowColor='transparent';cx.clearRect(0,0,1080,1920);const u=Math.max(0,t-sh.a0),su=Math.max(0,t-sh.s0);window.DUR=sh.dur||9;
+ cx.save();const z=1.04+.02*Math.sin(u*.2);cx.translate(540,960);cx.scale(z,z);cx.translate(-540,-960);cx.shadowColor='rgba(0,0,0,.30)';cx.shadowBlur=28;cx.shadowOffsetY=10;TOON[sh.anim](cx,u,sh.stage,su);cx.restore();
+ cx.save();let g=cx.createRadialGradient(300,200,50,300,200,1300);g.addColorStop(0,'rgba(255,240,210,.10)');g.addColorStop(1,'rgba(255,240,210,0)');cx.fillStyle=g;cx.fillRect(0,0,1080,1920);
+ g=cx.createLinearGradient(0,0,0,1920);g.addColorStop(0,'rgba(0,10,30,.25)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.6,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.35)');cx.fillStyle=g;cx.fillRect(0,0,1080,1920);cx.restore()}
+function draw(t){
+ const sh=P.shots;let i=sh.findIndex(s=>t>=s.t0&&t<s.t1);if(i<0)i=t<sh[0].t0?0:sh.length-1;const c=sh[i];
+ const XF=.6;const n=sh[i+1];const inX=n&&n.dissolve&&t>c.t1-XF;const mx=inX?(t-(c.t1-XF))/XF:0;
+ let glc=c.anim?null:c, gln=null;
+ if(inX&&!n.anim){if(glc)gln=n;else glc=n}
+ if(glc){bind(glc,t,0,U.c0,U.q0,U.w0,U.f0);let m=0;if(gln){bind(gln,t,2,U.c1,U.q1,U.w1,U.f1);m=mx}
+  G.uniform1f(U.mx,m);G.uniform1f(U.tm,t);G.viewport(0,0,1080,1920);G.drawArrays(G.TRIANGLE_STRIP,0,4)}
+ const em=mx*mx*(3-2*mx);
+ if(c.anim){toon(ta,c,t);TA.style.opacity=(inX&&!n.anim)?1-em:1;TA.style.transform=inX?`scale(${1+.08*em})`:'none';TA.style.filter=inX?`blur(${6*em}px)`:'none'}else TA.style.opacity=0;
+ if(inX&&n.anim){toon(tb,n,t);TB.style.opacity=em;TB.style.transform=`scale(${1.08-.08*em})`;TB.style.filter=`blur(${6*(1-em)}px)`}else TB.style.opacity=0;
+ const CH=P.chapters;if(CH){let k=CH.findIndex(ch=>t>=ch.t0&&t<ch.t1);if(k<0)k=t<CH[0].t0?0:CH.length-1;const ch=CH[k];
+  document.getElementById('chapT').innerHTML=`<span>บทที่ ${k+1}</span>${ch.title}`;
+  const B=document.getElementById('chapB');if(B.children.length!==CH.length)B.innerHTML=CH.map(()=>'<i><b></b></i>').join('');
+  CH.forEach((x,j)=>{B.children[j].firstChild.style.width=(j<k?100:j>k?0:100*Math.min(1,(t-x.t0)/(x.t1-x.t0)))+'%'});
+  document.getElementById('chap').style.opacity=Math.min(1,t/1.5,(P.total-t)/1.5)}
+ parts(t,c.anim?'none':(c.parts||'dust'));
+ // flash
+ let fo=0;for(const f of P.flashes){const d=t-f;if(d>-.08&&d<.35)fo=Math.max(fo,d<0?(d+.08)/.08:1-d/.35)}F.style.opacity=fo*.85;
+ // subtitle
+ const sb=P.subs.find(s=>t>=s.t0&&t<s.t1);S.innerHTML=sb?sb.html:'';
+ // big numbers
+ const nb=P.nums.find(s=>t>=s.t0&&t<s.t1);if(nb){const u=Math.min(1,(t-nb.t0)/.5),o=Math.min(1,(nb.t1-t)/.5);N.textContent=nb.text;N.style.opacity=Math.min(u,o);N.style.transform=`scale(${1+.04*(t-nb.t0)})`}else N.style.opacity=0;
+ // fade in / out
+ document.body.style.opacity=Math.min(1,t/.6,(P.total-t)/1.2);
+ const k=Math.floor(t*24)%grains.length;if(grains[k])g.putImageData(grains[k],0,0);
+}
+</script></body></html>
